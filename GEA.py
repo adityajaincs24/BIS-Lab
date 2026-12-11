@@ -1,74 +1,51 @@
 import random
 
-functions = ['+', '-', '*']
-terminals = ['x', '1', '2']
+def express(genes):
+    return int("".join(map(str, genes)), 2)
 
-head = 3
-tail = head + 1
-length = head + tail
+def fitness(genes):
+    return express(genes) ** 2
 
-def generate():
-    return [random.choice(functions + terminals)
-            for _ in range(head)] + \
-           [random.choice(terminals)
-            for _ in range(tail)]
+population_size = 10
+gene_length = 5
+generations = 50
+crossover_rate = 0.8
+mutation_rate = 0.1
 
-def express(gene):
-    queue = [gene[0]]
-    children = {}
-    i = 1
-    j = 0
+population = [
+    [random.randint(0, 1) for _ in range(gene_length)]
+    for _ in range(population_size)
+]
 
-    while j < len(queue):
-        if queue[j] in functions:
-            children[j] = (len(queue), len(queue) + 1)
-            queue.extend(gene[i:i+2])
-            i += 2
-        j += 1
+for _ in range(generations):
 
-    def decode(k):
-        if queue[k] in terminals:
-            return queue[k]
+    population.sort(key=fitness, reverse=True)
 
-        a, b = children[k]
-        return "(" + decode(a) + queue[k] + decode(b) + ")"
-
-    return decode(0)
-
-def fitness(gene):
-    expression = express(gene)
-    return sum((eval(expression) - (x*x + 1))**2
-               for x in []) if False else sum(
-        (eval(expression, {"x": x}) - (x*x + 1))**2
-        for x in range(1, 6)
-    )
-
-population = [generate() for _ in range(20)]
-
-for _ in range(100):
-    population.sort(key=fitness)
-    parents = population[:5]
+    parents = population[:2]
     new_population = parents.copy()
 
-    while len(new_population) < 20:
+    while len(new_population) < population_size:
+
         p1, p2 = random.sample(parents, 2)
 
-        point = random.randint(1, length - 1)
-        child = p1[:point] + p2[point:]
+        # Crossover
+        if random.random() < crossover_rate:
+            point = random.randint(1, gene_length - 1)
+            child = p1[:point] + p2[point:]
+        else:
+            child = p1.copy()
 
-        for i in range(length):
-            if random.random() < 0.1:
-                child[i] = random.choice(
-                    functions + terminals if i < head
-                    else terminals
-                )
+        # Mutation
+        for i in range(gene_length):
+            if random.random() < mutation_rate:
+                child[i] = 1 - child[i]
 
         new_population.append(child)
 
     population = new_population
 
-best = min(population, key=fitness)
+best = max(population, key=fitness)
 
-print("Best chromosome:", best)
-print("Best expression:", express(best))
-print("Minimum error:", fitness(best))
+print("Best sequence:", best)
+print("Best solution:", express(best))
+print("Best fitness:", fitness(best))
